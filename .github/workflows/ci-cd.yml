@@ -1,0 +1,67 @@
+name: DataOps CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    name: Run Automated Tests
+    runs-on: ubuntu-latest
+
+    services:
+      # Spin up a temporary PostgreSQL container to run integration tests
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: mysecretpassword
+          POSTGRES_DB: valencia_data
+        ports:
+          - 5432:5432
+        # Wait until postgres is healthy and ready to accept connections
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+    - name: Checkout repository code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install application dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r app/requirements.txt
+
+    - name: Execute Pytest suite
+      env:
+        DB_USER: postgres
+        DB_PASSWORD: mysecretpassword
+        DB_HOST: localhost
+        DB_PORT: 5432
+        DB_NAME: valencia_data
+      run: |
+        pytest tests/
+
+  build-image:
+    name: Build Docker Image
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' # Only trigger build check on merges to main branch
+
+    steps:
+    - name: Checkout repository code
+      uses: actions/checkout@v4
+
+    - name: Build local Docker image (Pre-flight check)
+      run: |
+        docker build -t modern-dataops-pipeline:latest .
