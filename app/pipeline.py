@@ -42,8 +42,8 @@ def transform_data(raw_data):
     })
     
     # Adds control metadata
-    df["ingested_at"] = pd.to_datetime("now")
-    df["timestamp"] = pd.to_datetime(df["timestamp"])
+    df["ingested_at"] = pd.Timestamp.now(tz="UTC")
+    df["timestamp"] = pd.to_datetime(df["timestamp"]).dt.tz_localize("UTC")
     
     return df[["timestamp", "temperature_celsius", "wind_speed_kmh", "weather_code", "ingested_at"]]
 
