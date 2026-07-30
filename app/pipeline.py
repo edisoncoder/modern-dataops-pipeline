@@ -70,4 +70,4 @@ if __name__ == "__main__":
     while True:
         main()
         logger.info("Waiting 10 minutes for the next execution...")
-        time.sleep(600)
+        time.sleep(900)
